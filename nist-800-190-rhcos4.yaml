@@ -283,6 +283,12 @@ spec:
         correlation across multiple container hosts.
 
     # SSH Hardening
+    # NIST 800-190 Section 4.5.1 recommends disabling SSH entirely on
+    # container hosts (see service-sshd-disabled below). These hardening
+    # rules provide defense-in-depth for environments where SSH cannot be
+    # fully disabled — if SSH is running, it should at least be configured
+    # securely. Both sets are included so the profile surfaces findings
+    # regardless of which posture the cluster adopts.
     - kind: Rule
       name: rhcos4-sshd-disable-rhosts
       rationale: |-
