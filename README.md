@@ -67,10 +67,10 @@ that cannot be evaluated through automated cluster scanning:
 |---------|-------|--------|
 | 4.1.1 | Image Vulnerabilities | Requires integration with an external vulnerability scanner (e.g., ACS, Quay) |
 | 4.1.3 | Embedded Malware | Requires runtime or image scanning tooling outside the Compliance Operator |
-| 4.1.6 | Image Sprawl | Organizational process for tracking and cleaning up unused images |
-| 4.2.4 | Poisoned Images | Requires out-of-band image provenance verification and supply chain controls |
 | 4.3.4 | Mixing of Workload Sensitivity Levels | Organizational process for namespace and workload placement policy |
 | 4.4.1 | Vulnerabilities within the Runtime Software | Requires external vulnerability scanning of the container runtime |
+| 4.4.4 | App Vulnerabilities | Requires application-level vulnerability scanning outside the Compliance Operator |
+| 4.4.5 | Rogue Containers | Requires runtime detection tooling to identify unauthorized containers |
 | 4.5.2 | Shared Kernel | Inherent to container architecture; mitigated by host OS hardening (4.5.1) |
 | 4.5.3 | Host OS Component Vulnerabilities | Requires external vulnerability scanning of the host OS packages |
 | 4.6 | Hardware Countermeasures | Physical and firmware controls outside cluster scope |
