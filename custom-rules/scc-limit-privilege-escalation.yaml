@@ -1,0 +1,33 @@
+apiVersion: compliance.openshift.io/v1alpha1
+kind: CustomRule
+metadata:
+  name: scc-limit-privilege-escalation
+  namespace: openshift-compliance
+  annotations:
+    control.compliance.openshift.io/NIST-800-190: "4.3.1;4.4.3"
+spec:
+  title: "Ensure At Least One SCC Prevents Privilege Escalation"
+  id: scc_limit_privilege_escalation
+  description: |-
+    Containers should not be allowed to escalate privileges. At least one
+    SecurityContextConstraints resource should set allowPrivilegeEscalation
+    to false to prevent a process from gaining more privileges than its
+    parent process. NIST 800-190 Section 4.4.3 requires running containers
+    with minimal required permissions.
+  failureReason: |-
+    No SecurityContextConstraints resource prevents privilege escalation.
+    Create or update a SecurityContextConstraints resource with
+    allowPrivilegeEscalation set to false.
+  severity: Medium
+  checkType: Platform
+  scannerType: CEL
+  inputs:
+    - name: sccList
+      kubernetesInputSpec:
+        apiVersion: security.openshift.io/v1
+        resource: securitycontextconstraints
+  expression: |
+    sccList.items.exists(scc,
+      has(scc.allowPrivilegeEscalation) &&
+      scc.allowPrivilegeEscalation == false
+    )

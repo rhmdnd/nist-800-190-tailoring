@@ -1,0 +1,31 @@
+apiVersion: compliance.openshift.io/v1alpha1
+kind: CustomRule
+metadata:
+  name: image-pruner-active
+  namespace: openshift-compliance
+  annotations:
+    control.compliance.openshift.io/NIST-800-190: "4.2.2"
+spec:
+  title: "Ensure Image Pruner Is Active"
+  id: image_pruner_active
+  description: |-
+    The image pruner automatically removes unused and stale images from the
+    integrated registry. Stale images may contain known vulnerabilities that
+    could be exploited if accidentally deployed. NIST 800-190 Section 4.2.2
+    requires pruning registries of unsafe and vulnerable images based on
+    time triggers and image labels.
+  failureReason: |-
+    The image pruner is suspended. Ensure the imagepruner resource has
+    spec.suspend set to false or unset.
+  severity: Medium
+  checkType: Platform
+  scannerType: CEL
+  inputs:
+    - name: pruner
+      kubernetesInputSpec:
+        apiVersion: imageregistry.operator.openshift.io/v1
+        resource: imagepruners
+        resourceName: cluster
+  expression: |
+    !has(pruner.spec.suspend) ||
+    pruner.spec.suspend == false

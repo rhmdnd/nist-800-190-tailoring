@@ -1,0 +1,35 @@
+apiVersion: compliance.openshift.io/v1alpha1
+kind: CustomRule
+metadata:
+  name: ingress-tls-security-profile
+  namespace: openshift-compliance
+  annotations:
+    control.compliance.openshift.io/NIST-800-190: "4.2.1;4.3.5"
+spec:
+  title: "Ensure Ingress Controller TLS Security Profile Is Not Old"
+  id: ingress_tls_security_profile
+  description: |-
+    Ingress controllers terminate TLS for incoming traffic. Using the Old
+    TLS profile permits weak ciphers and protocols that are vulnerable to
+    interception. NIST 800-190 Section 4.2.1 requires encrypted connections
+    to registries and services, and Section 4.3.5 requires secure
+    communications between cluster components.
+  failureReason: |-
+    One or more IngressControllers have the TLS security profile set to
+    'Old'. Update the tlsSecurityProfile on the affected
+    IngressController resources to 'Intermediate' or 'Modern'.
+  severity: Medium
+  checkType: Platform
+  scannerType: CEL
+  inputs:
+    - name: ingressList
+      kubernetesInputSpec:
+        apiVersion: operator.openshift.io/v1
+        resource: ingresscontrollers
+        resourceNamespace: openshift-ingress-operator
+  expression: |
+    ingressList.items.all(ic,
+      !has(ic.spec.tlsSecurityProfile) ||
+      !has(ic.spec.tlsSecurityProfile.type) ||
+      ic.spec.tlsSecurityProfile.type != "Old"
+    )

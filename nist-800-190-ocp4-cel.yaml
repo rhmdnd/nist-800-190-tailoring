@@ -1,0 +1,173 @@
+apiVersion: compliance.openshift.io/v1alpha1
+kind: TailoredProfile
+metadata:
+  name: nist-800-190-ocp4-cel
+  namespace: openshift-compliance
+spec:
+  title: NIST 800-190 CEL Checks for OpenShift
+  description: CEL-based security checks for OpenShift Container Platform aligned to NIST SP 800-190, evaluating cluster-wide configuration for image, registry, orchestrator, and container runtime security controls.
+  enableRules:
+    - kind: CustomRule
+      name: api-server-tls-security-profile
+      rationale: |-
+        NIST 800-190 Section 4.3.5 (Orchestrator Node Trust) requires
+        end-to-end encryption of intra-cluster traffic and secure-by-default
+        orchestrator posture. This rule verifies the API server TLS security
+        profile is not set to 'Old', ensuring strong TLS versions and cipher
+        suites protect all API communications.
+    - kind: CustomRule
+      name: allowed-registries-configured
+      rationale: |-
+        NIST 800-190 Section 4.1.5 (Use of Untrusted Images) requires
+        maintaining a set of trusted image registries and enforcing that only
+        images from those registries are permitted. This rule checks that
+        allowedRegistries is configured on the cluster Image resource,
+        restricting which registries can serve container images.
+    - kind: CustomRule
+      name: image-content-source-policy-configured
+      rationale: |-
+        NIST 800-190 Section 4.1.5 (Use of Untrusted Images) requires
+        organizations to use discrete cryptographic signatures and validate
+        images before execution. ImageContentSourcePolicy enforces
+        digest-based image pulls, which use SHA-256 hashes to
+        cryptographically verify image content has not been tampered with
+        between the registry and the node. This rule verifies at least one
+        ICSP with repositoryDigestMirrors is configured.
+    - kind: CustomRule
+      name: no-insecure-registries
+      rationale: |-
+        NIST 800-190 Section 4.2.1 (Insecure Connections to Registries)
+        requires all data pushed to and pulled from registries to be
+        encrypted in transit. This rule ensures no insecure (non-TLS)
+        registries are configured, preventing credentials and image data
+        from being transmitted in cleartext.
+    - kind: CustomRule
+      name: idp-configured
+      rationale: |-
+        NIST 800-190 Sections 4.2.3 (Insufficient Authentication and
+        Authorization) and 4.3.2 (Unauthorized Access) require strong
+        authentication with multifactor capabilities and integration with
+        directory services. This rule verifies that at least one identity
+        provider is configured, enabling centralized authentication and
+        credential revocation.
+    - kind: CustomRule
+      name: kubeadmin-removed
+      rationale: |-
+        NIST 800-190 Section 4.3.2 (Unauthorized Access) requires tightly
+        controlling cluster-wide administrative access with centrally
+        auditable authentication. The kubeadmin account is a temporary
+        bootstrap user with cluster-admin privileges and a self-signed
+        certificate. This rule verifies it has been removed after a proper
+        identity provider is configured.
+    - kind: CustomRule
+      name: oauth-inactivity-timeout
+      rationale: |-
+        NIST 800-190 Section 4.3.2 (Unauthorized Access) requires session
+        management controls. This rule verifies an OAuth access token
+        inactivity timeout is configured, ensuring that idle sessions are
+        automatically expired to limit the window for token theft or misuse.
+    - kind: CustomRule
+      name: oauth-token-maxage
+      rationale: |-
+        NIST 800-190 Section 4.3.2 (Unauthorized Access) requires token
+        lifetime controls. This rule verifies a maximum age is configured
+        for OAuth access tokens, forcing periodic re-authentication and
+        limiting the lifespan of any individual token.
+    - kind: CustomRule
+      name: rbac-limit-cluster-admin
+      rationale: |-
+        NIST 800-190 Section 4.3.1 (Unbounded Administrative Access)
+        requires implementing a least privilege access model where users
+        are only granted specific abilities on specific resources. This
+        rule checks that ClusterRoleBindings for the cluster-admin role
+        are limited, preventing excessive administrative access.
+    - kind: CustomRule
+      name: encryption-provider-cipher
+      rationale: |-
+        NIST 800-190 Section 4.1.4 (Embedded Clear Text Secrets) requires
+        secrets to be encrypted at rest using FIPS 140 approved algorithms,
+        and Section 4.3.2 requires encrypting data at rest on orchestrator
+        nodes. This rule verifies that etcd encryption is configured with
+        AES-CBC or AES-GCM to protect Secrets, ConfigMaps, Routes, and
+        OAuth tokens.
+    - kind: CustomRule
+      name: network-policies-configured
+      rationale: |-
+        NIST 800-190 Section 4.3.3 (Poorly Separated Inter-Container
+        Network Traffic) requires configuring network segmentation by
+        sensitivity level and monitoring inter-container traffic. This
+        rule verifies that at least one NetworkPolicy exists, indicating
+        that network segmentation is being enforced.
+    - kind: CustomRule
+      name: scc-limit-root-containers
+      rationale: |-
+        NIST 800-190 Section 4.1.2 (Image Configuration Defects) requires
+        images to be configured to run as non-privileged users, and Section
+        4.4.3 (Insecure Container Runtime Configurations) requires running
+        containers with minimal permissions. This rule verifies at least
+        one SCC enforces MustRunAsRange for runAsUser, preventing
+        containers from running as root.
+    - kind: CustomRule
+      name: scc-limit-privilege-escalation
+      rationale: |-
+        NIST 800-190 Section 4.4.3 (Insecure Container Runtime
+        Configurations) requires running containers with minimal required
+        permissions. This rule verifies at least one SCC prevents
+        privilege escalation, ensuring no container process can gain more
+        privileges than its parent.
+    - kind: CustomRule
+      name: scc-drop-capabilities
+      rationale: |-
+        NIST 800-190 Section 4.4.3 (Insecure Container Runtime
+        Configurations) requires constraining system-level capabilities
+        allocated to containers at runtime. This rule verifies at least
+        one SCC requires dropping ALL Linux capabilities, so containers
+        only run with explicitly granted capabilities.
+    - kind: CustomRule
+      name: image-pruner-active
+      rationale: |-
+        NIST 800-190 Section 4.2.2 (Stale Images in Registries) requires
+        pruning registries of unsafe and vulnerable images based on time
+        triggers and image labels. This rule verifies the OpenShift image
+        pruner is active, automatically removing unused images that may
+        contain known vulnerabilities.
+    - kind: CustomRule
+      name: ingress-tls-security-profile
+      rationale: |-
+        NIST 800-190 Section 4.2.1 (Insecure Connections to Registries)
+        and Section 4.3.5 (Orchestrator Node Trust) require encrypted
+        communications. This rule verifies that no IngressController uses
+        the 'Old' TLS profile, ensuring strong TLS for all ingress traffic.
+    - kind: CustomRule
+      name: audit-log-forwarding-enabled
+      rationale: |-
+        NIST 800-190 Section 4.3.2 (Unauthorized Access) requires
+        centralized auditing of access to detect unauthorized activity.
+        This rule verifies a ClusterLogForwarder is configured with an
+        audit pipeline, ensuring audit events are forwarded to a central
+        system for analysis and retention.
+    - kind: CustomRule
+      name: scc-limit-host-network
+      rationale: |-
+        NIST 800-190 Section 4.4.2 (Unbounded Network Access from
+        Containers) requires controlling container network traffic to
+        prevent containers from sending traffic across networks of
+        different sensitivity levels. This rule verifies at least one
+        SCC prevents containers from sharing the host network namespace.
+    - kind: CustomRule
+      name: scc-limit-host-ports
+      rationale: |-
+        NIST 800-190 Section 4.4.2 (Unbounded Network Access from
+        Containers) requires determining proper container networking
+        surfaces for both inbound and outbound traffic. This rule verifies
+        at least one SCC prevents containers from binding to host ports,
+        maintaining network isolation.
+    - kind: CustomRule
+      name: file-integrity-operator-installed
+      rationale: |-
+        NIST 800-190 Section 4.5.5 (Host File System Tampering) requires
+        monitoring the host file system for unauthorized modifications to
+        critical system files, binaries, and configuration. The File
+        Integrity Operator uses AIDE to continuously monitor node file
+        systems and detect tampering. This rule verifies the operator is
+        installed and running.

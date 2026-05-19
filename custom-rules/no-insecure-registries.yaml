@@ -1,0 +1,33 @@
+apiVersion: compliance.openshift.io/v1alpha1
+kind: CustomRule
+metadata:
+  name: no-insecure-registries
+  namespace: openshift-compliance
+  annotations:
+    control.compliance.openshift.io/NIST-800-190: "4.2.1"
+spec:
+  title: "Ensure No Insecure Registries Are Configured"
+  id: no_insecure_registries
+  description: |-
+    All connections to container image registries must use encrypted channels
+    to prevent interception and manipulation of image data in transit. NIST
+    800-190 Section 4.2.1 requires that development tools, orchestrators, and
+    container runtimes connect to registries over encrypted channels only.
+  failureReason: |-
+    One or more insecure registries are configured on the cluster Image
+    resource. Remove all entries from
+    spec.registrySources.insecureRegistries on the
+    image.config.openshift.io/cluster resource.
+  severity: Medium
+  checkType: Platform
+  scannerType: CEL
+  inputs:
+    - name: imageConfig
+      kubernetesInputSpec:
+        apiVersion: config.openshift.io/v1
+        resource: images
+        resourceName: cluster
+  expression: |
+    !has(imageConfig.spec.registrySources) ||
+    !has(imageConfig.spec.registrySources.insecureRegistries) ||
+    imageConfig.spec.registrySources.insecureRegistries.size() == 0

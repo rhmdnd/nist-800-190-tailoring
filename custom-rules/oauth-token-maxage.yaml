@@ -1,0 +1,33 @@
+apiVersion: compliance.openshift.io/v1alpha1
+kind: CustomRule
+metadata:
+  name: oauth-token-maxage
+  namespace: openshift-compliance
+  annotations:
+    control.compliance.openshift.io/NIST-800-190: "4.3.2"
+spec:
+  title: "Ensure OAuth Access Token Maximum Age Is Set"
+  id: oauth_token_maxage
+  description: |-
+    OAuth access tokens should have a maximum age configured to limit how
+    long any single token remains valid. This reduces the risk of token
+    theft and ensures periodic re-authentication. NIST 800-190 Section 4.3.2
+    requires token lifetime controls to limit the window of unauthorized
+    access.
+  failureReason: |-
+    The OAuth access token maximum age is not set. Configure
+    spec.tokenConfig.accessTokenMaxAgeSeconds on the
+    oauth.config.openshift.io/cluster resource.
+  severity: Medium
+  checkType: Platform
+  scannerType: CEL
+  inputs:
+    - name: oauth
+      kubernetesInputSpec:
+        apiVersion: config.openshift.io/v1
+        resource: oauths
+        resourceName: cluster
+  expression: |
+    has(oauth.spec.tokenConfig) &&
+    has(oauth.spec.tokenConfig.accessTokenMaxAgeSeconds) &&
+    oauth.spec.tokenConfig.accessTokenMaxAgeSeconds > 0

@@ -1,0 +1,44 @@
+apiVersion: compliance.openshift.io/v1alpha1
+kind: CustomRule
+metadata:
+  name: network-policies-configured
+  namespace: openshift-compliance
+  annotations:
+    control.compliance.openshift.io/NIST-800-190: "4.3.3"
+spec:
+  title: "Ensure Every Namespace Has a Network Policy"
+  id: network_policies_configured
+  description: |-
+    Every namespace should have at least one NetworkPolicy to segment
+    container network traffic. Without a NetworkPolicy, all ingress and
+    egress traffic is allowed for pods in that namespace, violating the
+    principle of least privilege for network access. NIST 800-190 Section
+    4.3.3 requires configuring network segmentation by sensitivity level
+    and monitoring inter-container traffic flows.
+  failureReason: |-
+    One or more non-system namespaces do not have a NetworkPolicy. Create
+    NetworkPolicy resources in each application namespace to control
+    ingress and egress traffic between pods.
+  severity: High
+  checkType: Platform
+  scannerType: CEL
+  inputs:
+    - name: namespaceList
+      kubernetesInputSpec:
+        apiVersion: v1
+        resource: namespaces
+    - name: netpolList
+      kubernetesInputSpec:
+        apiVersion: networking.k8s.io/v1
+        resource: networkpolicies
+  expression: |
+    namespaceList.items.filter(ns,
+      !ns.metadata.name.startsWith("openshift-") &&
+      !ns.metadata.name.startsWith("kube-") &&
+      ns.metadata.name != "openshift" &&
+      ns.metadata.name != "default"
+    ).all(ns,
+      netpolList.items.exists(np,
+        np.metadata.namespace == ns.metadata.name
+      )
+    )

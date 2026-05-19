@@ -1,0 +1,41 @@
+apiVersion: compliance.openshift.io/v1alpha1
+kind: TailoredProfile
+metadata:
+  name: nist-800-190-ocp4-platform
+  namespace: openshift-compliance
+spec:
+  title: NIST 800-190 Platform SCAP Checks for OpenShift
+  description: Platform-level SCAP checks for OpenShift aligned to NIST SP 800-190, evaluating etcd TLS configuration and controller manager certificate rotation.
+  enableRules:
+    - kind: Rule
+      name: ocp4-etcd-peer-auto-tls
+      rationale: |-
+        NIST 800-190 Section 4.3.5 (Orchestrator Node Trust) requires
+        mutually authenticated and encrypted network connections between
+        cluster members. etcd peer auto-TLS uses self-signed certificates
+        that bypass certificate authority validation, which could allow
+        unauthorized nodes to join the etcd cluster.
+    - kind: Rule
+      name: ocp4-etcd-client-cert-auth
+      rationale: |-
+        NIST 800-190 Section 4.3.5 (Orchestrator Node Trust) requires
+        nodes to authenticate network connections between cluster members.
+        etcd client certificate authentication ensures that only components
+        presenting valid client certificates can read from or write to the
+        etcd data store.
+    - kind: Rule
+      name: ocp4-etcd-auto-tls
+      rationale: |-
+        NIST 800-190 Section 4.3.5 (Orchestrator Node Trust) requires
+        encrypted and authenticated communications using proper
+        certificates. etcd auto-TLS generates self-signed certificates that
+        are never validated by a certificate authority, weakening the trust
+        model.
+    - kind: Rule
+      name: ocp4-controller-rotate-kubelet-server-certs
+      rationale: |-
+        NIST 800-190 Section 4.3.5 (Orchestrator Node Trust) requires
+        automated certificate management for cluster node identity. The
+        kube-controller-manager approves kubelet server certificate signing
+        requests by default. This rule verifies RotateKubeletServerCertificate
+        is enabled.

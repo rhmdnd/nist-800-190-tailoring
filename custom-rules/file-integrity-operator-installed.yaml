@@ -1,0 +1,34 @@
+apiVersion: compliance.openshift.io/v1alpha1
+kind: CustomRule
+metadata:
+  name: file-integrity-operator-installed
+  namespace: openshift-compliance
+  annotations:
+    control.compliance.openshift.io/NIST-800-190: "4.5.5"
+spec:
+  title: "Ensure the File Integrity Operator Is Installed"
+  id: file_integrity_operator_installed
+  description: |-
+    The File Integrity Operator monitors file system changes on cluster
+    nodes using AIDE (Advanced Intrusion Detection Environment). It detects
+    unauthorized modifications to critical system files, binaries, and
+    configuration. NIST 800-190 Section 4.5.5 requires protecting the host
+    file system from tampering and monitoring for unauthorized changes.
+  failureReason: |-
+    The File Integrity Operator is not installed. Install it from
+    OperatorHub by creating a Subscription for the file-integrity-operator
+    in the openshift-file-integrity namespace.
+  severity: Medium
+  checkType: Platform
+  scannerType: CEL
+  inputs:
+    - name: csvList
+      kubernetesInputSpec:
+        apiVersion: operators.coreos.com/v1alpha1
+        resource: clusterserviceversions
+  expression: |
+    csvList.items.exists(csv,
+      csv.metadata.name.startsWith("file-integrity-operator") &&
+      has(csv.status.phase) &&
+      csv.status.phase == "Succeeded"
+    )

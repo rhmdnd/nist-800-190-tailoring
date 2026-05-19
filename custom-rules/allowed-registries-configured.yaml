@@ -1,0 +1,34 @@
+apiVersion: compliance.openshift.io/v1alpha1
+kind: CustomRule
+metadata:
+  name: allowed-registries-configured
+  namespace: openshift-compliance
+  annotations:
+    control.compliance.openshift.io/NIST-800-190: "4.1.5"
+spec:
+  title: "Ensure Allowed Registries Are Configured"
+  id: allowed_registries_configured
+  description: |-
+    Organizations should maintain a set of trusted image registries and ensure
+    that only images from those registries are permitted to run in the
+    environment. NIST 800-190 Section 4.1.5 requires organizations to use
+    cryptographic signatures from trusted sources and validate images before
+    execution.
+  failureReason: |-
+    No allowed registries are configured on the cluster Image resource.
+    Configure spec.registrySources.allowedRegistries on the
+    image.config.openshift.io/cluster resource to restrict which registries
+    may be used.
+  severity: Medium
+  checkType: Platform
+  scannerType: CEL
+  inputs:
+    - name: imageConfig
+      kubernetesInputSpec:
+        apiVersion: config.openshift.io/v1
+        resource: images
+        resourceName: cluster
+  expression: |
+    has(imageConfig.spec.registrySources) &&
+    has(imageConfig.spec.registrySources.allowedRegistries) &&
+    imageConfig.spec.registrySources.allowedRegistries.size() > 0

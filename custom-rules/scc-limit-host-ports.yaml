@@ -1,0 +1,35 @@
+apiVersion: compliance.openshift.io/v1alpha1
+kind: CustomRule
+metadata:
+  name: scc-limit-host-ports
+  namespace: openshift-compliance
+  annotations:
+    control.compliance.openshift.io/NIST-800-190: "4.4.2;4.4.3"
+spec:
+  title: "Ensure At Least One SCC Prevents Host Port Access"
+  id: scc_limit_host_ports
+  description: |-
+    Containers should not be allowed to bind to host ports. Binding to
+    host ports exposes services directly on the node network interface,
+    bypassing Kubernetes networking controls and potentially conflicting
+    with host services. At least one SecurityContextConstraints resource
+    should set allowHostPorts to false. NIST 800-190 Section 4.4.2
+    requires determining proper container networking surfaces for both
+    inbound and outbound traffic.
+  failureReason: |-
+    No SecurityContextConstraints resource prevents host port access.
+    Create or update a SecurityContextConstraints resource with
+    allowHostPorts set to false.
+  severity: Medium
+  checkType: Platform
+  scannerType: CEL
+  inputs:
+    - name: sccList
+      kubernetesInputSpec:
+        apiVersion: security.openshift.io/v1
+        resource: securitycontextconstraints
+  expression: |
+    sccList.items.exists(scc,
+      has(scc.allowHostPorts) &&
+      scc.allowHostPorts == false
+    )

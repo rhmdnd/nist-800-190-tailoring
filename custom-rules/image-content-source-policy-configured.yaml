@@ -1,0 +1,36 @@
+apiVersion: compliance.openshift.io/v1alpha1
+kind: CustomRule
+metadata:
+  name: image-content-source-policy-configured
+  namespace: openshift-compliance
+  annotations:
+    control.compliance.openshift.io/NIST-800-190: "4.1.5"
+spec:
+  title: "Ensure ImageContentSourcePolicy Is Configured for Digest-Based Image Pulls"
+  id: image_content_source_policy_configured
+  description: |-
+    ImageContentSourcePolicy resources configure the cluster to pull container
+    images by digest from trusted mirror registries. Digest-based pulls use
+    cryptographic SHA-256 hashes to verify image content, ensuring that images
+    have not been tampered with between the registry and the node. NIST 800-190
+    Section 4.1.5 requires organizations to use discrete cryptographic
+    signatures and validate images before execution.
+  failureReason: |-
+    No ImageContentSourcePolicy resources with repositoryDigestMirrors are
+    configured. Create an ImageContentSourcePolicy with at least one
+    repositoryDigestMirrors entry mapping source registries to trusted
+    mirrors.
+  severity: Medium
+  checkType: Platform
+  scannerType: CEL
+  inputs:
+    - name: icspList
+      kubernetesInputSpec:
+        apiVersion: operator.openshift.io/v1alpha1
+        resource: imagecontentsourcepolicies
+  expression: |
+    icspList.items.size() > 0 &&
+    icspList.items.exists(icsp,
+      has(icsp.spec.repositoryDigestMirrors) &&
+      icsp.spec.repositoryDigestMirrors.size() > 0
+    )

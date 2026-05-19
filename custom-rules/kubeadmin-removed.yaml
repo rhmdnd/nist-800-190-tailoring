@@ -1,0 +1,32 @@
+apiVersion: compliance.openshift.io/v1alpha1
+kind: CustomRule
+metadata:
+  name: kubeadmin-removed
+  namespace: openshift-compliance
+  annotations:
+    control.compliance.openshift.io/NIST-800-190: "4.2.3;4.3.2"
+spec:
+  title: "Ensure the kubeadmin Secret Has Been Removed"
+  id: kubeadmin_removed
+  description: |-
+    The kubeadmin user is a temporary bootstrap account with cluster-admin
+    privileges, an auto-generated password, and a self-signed certificate.
+    It should be removed once a proper identity provider is configured.
+    NIST 800-190 Section 4.3.2 requires tightly controlling cluster-wide
+    administrative account access and using strong, centrally auditable
+    authentication.
+  failureReason: |-
+    The kubeadmin secret still exists in the kube-system namespace. Remove
+    it after configuring an identity provider by running
+    'oc delete secret kubeadmin -n kube-system'.
+  severity: Medium
+  checkType: Platform
+  scannerType: CEL
+  inputs:
+    - name: secretList
+      kubernetesInputSpec:
+        apiVersion: v1
+        resource: secrets
+        resourceNamespace: kube-system
+  expression: |
+    secretList.items.filter(s, s.metadata.name == 'kubeadmin').size() == 0

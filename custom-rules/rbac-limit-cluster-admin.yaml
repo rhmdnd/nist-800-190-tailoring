@@ -1,0 +1,37 @@
+apiVersion: compliance.openshift.io/v1alpha1
+kind: CustomRule
+metadata:
+  name: rbac-limit-cluster-admin
+  namespace: openshift-compliance
+  annotations:
+    control.compliance.openshift.io/NIST-800-190: "4.3.1"
+spec:
+  title: "Ensure cluster-admin Role Bindings Are Limited"
+  id: rbac_limit_cluster_admin
+  description: |-
+    The cluster-admin ClusterRole grants unrestricted access to all resources
+    in the cluster. Bindings to this role should be tightly controlled and
+    limited to a small number of authorized administrators. NIST 800-190
+    Section 4.3.1 requires implementing a least privilege access model where
+    users are only granted the ability to perform specific actions on specific
+    resources.
+  failureReason: |-
+    One or more ClusterRoleBindings for cluster-admin have more than 5
+    subjects. Review and reduce the number of users and groups bound to
+    the cluster-admin role.
+  severity: Medium
+  checkType: Platform
+  scannerType: CEL
+  inputs:
+    - name: crbList
+      kubernetesInputSpec:
+        apiVersion: rbac.authorization.k8s.io/v1
+        resource: clusterrolebindings
+  expression: |
+    crbList.items.filter(crb,
+      has(crb.roleRef) &&
+      crb.roleRef.name == 'cluster-admin' &&
+      has(crb.subjects)
+    ).all(crb,
+      crb.subjects.size() <= 5
+    )

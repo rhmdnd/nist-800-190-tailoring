@@ -1,0 +1,22 @@
+apiVersion: compliance.openshift.io/v1alpha1
+kind: ScanSettingBinding
+metadata:
+  name: binding
+  namespace: openshift-compliance
+profiles:
+  - apiGroup: compliance.openshift.io/v1alpha1
+    kind: TailoredProfile
+    name: nist-800-190-ocp4-cel
+  - apiGroup: compliance.openshift.io/v1alpha1
+    kind: TailoredProfile
+    name: nist-800-190-ocp4-platform
+  - apiGroup: compliance.openshift.io/v1alpha1
+    kind: TailoredProfile
+    name: nist-800-190-ocp4-node
+  - apiGroup: compliance.openshift.io/v1alpha1
+    kind: TailoredProfile
+    name: nist-800-190-rhcos4
+settingsRef:
+  apiGroup: compliance.openshift.io/v1alpha1
+  kind: ScanSetting
+  name: default

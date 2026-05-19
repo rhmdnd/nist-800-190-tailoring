@@ -1,0 +1,33 @@
+apiVersion: compliance.openshift.io/v1alpha1
+kind: CustomRule
+metadata:
+  name: idp-configured
+  namespace: openshift-compliance
+  annotations:
+    control.compliance.openshift.io/NIST-800-190: "4.2.3;4.3.2"
+spec:
+  title: "Ensure an Identity Provider Is Configured"
+  id: idp_configured
+  description: |-
+    An identity provider must be configured to provide proper authentication
+    and authorization for cluster access. Relying solely on the built-in
+    kubeadmin account or client certificates does not allow for credential
+    revocation or centralized audit. NIST 800-190 Sections 4.2.3 and 4.3.2
+    require strong authentication with integration into existing directory
+    services.
+  failureReason: |-
+    No identity providers are configured on the OAuth cluster resource.
+    Configure at least one identity provider in
+    spec.identityProviders on the oauth.config.openshift.io/cluster resource.
+  severity: Medium
+  checkType: Platform
+  scannerType: CEL
+  inputs:
+    - name: oauth
+      kubernetesInputSpec:
+        apiVersion: config.openshift.io/v1
+        resource: oauths
+        resourceName: cluster
+  expression: |
+    has(oauth.spec.identityProviders) &&
+    oauth.spec.identityProviders.size() > 0

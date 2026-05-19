@@ -1,0 +1,26 @@
+apiVersion: compliance.openshift.io/v1alpha1
+kind: TailoredProfile
+metadata:
+  name: nist-800-190-ocp4-node
+  namespace: openshift-compliance
+  annotations:
+    compliance.openshift.io/product-type: Node
+spec:
+  title: NIST 800-190 Node Checks for OpenShift
+  description: Node-level security checks for OpenShift Container Platform aligned to NIST SP 800-190, evaluating kubelet TLS and certificate rotation settings.
+  enableRules:
+    - kind: Rule
+      name: ocp4-kubelet-configure-tls-cipher-suites
+      rationale: |-
+        NIST 800-190 Section 4.3.5 (Orchestrator Node Trust) requires
+        secure encryption for all intra-cluster communications. This rule
+        verifies the kubelet is configured to use only strong cryptographic
+        cipher suites, preventing downgrade attacks on node communications.
+    - kind: Rule
+      name: ocp4-kubelet-enable-cert-rotation
+      rationale: |-
+        NIST 800-190 Section 4.3.5 (Orchestrator Node Trust) requires
+        nodes to maintain a persistent and current identity throughout
+        their lifecycle. Kubelet certificate rotation ensures node
+        certificates are periodically renewed, maintaining cryptographic
+        freshness.

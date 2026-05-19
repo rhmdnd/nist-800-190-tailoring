@@ -1,0 +1,37 @@
+apiVersion: compliance.openshift.io/v1alpha1
+kind: CustomRule
+metadata:
+  name: scc-limit-root-containers
+  namespace: openshift-compliance
+  annotations:
+    control.compliance.openshift.io/NIST-800-190: "4.1.2;4.4.3"
+spec:
+  title: "Ensure At Least One SCC Prevents Running As Root"
+  id: scc_limit_root_containers
+  description: |-
+    Containers should run as a random non-privileged user to prevent
+    privilege escalation via UID mapping to host service accounts. At
+    least one SecurityContextConstraints resource should enforce
+    MustRunAsRange for runAsUser, ensuring containers cannot run as
+    root. NIST 800-190 Section 4.1.2 requires images to be configured
+    to run as non-privileged users, and Section 4.4.3 requires running
+    containers with minimal permissions.
+  failureReason: |-
+    No SecurityContextConstraints resource enforces MustRunAsRange for
+    runAsUser. Create or update a SecurityContextConstraints resource
+    with runAsUser.type set to MustRunAsRange to prevent containers
+    from running as root.
+  severity: Medium
+  checkType: Platform
+  scannerType: CEL
+  inputs:
+    - name: sccList
+      kubernetesInputSpec:
+        apiVersion: security.openshift.io/v1
+        resource: securitycontextconstraints
+  expression: |
+    sccList.items.exists(scc,
+      has(scc.runAsUser) &&
+      has(scc.runAsUser.type) &&
+      scc.runAsUser.type == "MustRunAsRange"
+    )

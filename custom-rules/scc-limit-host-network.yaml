@@ -1,0 +1,35 @@
+apiVersion: compliance.openshift.io/v1alpha1
+kind: CustomRule
+metadata:
+  name: scc-limit-host-network
+  namespace: openshift-compliance
+  annotations:
+    control.compliance.openshift.io/NIST-800-190: "4.4.2;4.4.3"
+spec:
+  title: "Ensure At Least One SCC Prevents Host Network Access"
+  id: scc_limit_host_network
+  description: |-
+    Containers should not share the host network namespace. Sharing the
+    host network allows containers to observe and intercept traffic from
+    other containers and host services. At least one
+    SecurityContextConstraints resource should set allowHostNetwork to
+    false. NIST 800-190 Section 4.4.2 requires controlling egress network
+    traffic from containers and preventing containers from sending traffic
+    across networks of different sensitivity levels.
+  failureReason: |-
+    No SecurityContextConstraints resource prevents host network access.
+    Create or update a SecurityContextConstraints resource with
+    allowHostNetwork set to false.
+  severity: Medium
+  checkType: Platform
+  scannerType: CEL
+  inputs:
+    - name: sccList
+      kubernetesInputSpec:
+        apiVersion: security.openshift.io/v1
+        resource: securitycontextconstraints
+  expression: |
+    sccList.items.exists(scc,
+      has(scc.allowHostNetwork) &&
+      scc.allowHostNetwork == false
+    )

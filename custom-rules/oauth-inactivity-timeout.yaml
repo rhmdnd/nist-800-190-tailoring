@@ -1,0 +1,33 @@
+apiVersion: compliance.openshift.io/v1alpha1
+kind: CustomRule
+metadata:
+  name: oauth-inactivity-timeout
+  namespace: openshift-compliance
+  annotations:
+    control.compliance.openshift.io/NIST-800-190: "4.3.2"
+spec:
+  title: "Ensure OAuth Access Token Inactivity Timeout Is Set"
+  id: oauth_inactivity_timeout
+  description: |-
+    OAuth access tokens should have an inactivity timeout configured to
+    automatically expire idle sessions. This limits the window during which
+    a stolen or abandoned token can be used for unauthorized access.
+    NIST 800-190 Section 4.3.2 requires session management controls to
+    prevent unauthorized access.
+  failureReason: |-
+    The OAuth access token inactivity timeout is not set. Configure
+    spec.tokenConfig.accessTokenInactivityTimeout on the
+    oauth.config.openshift.io/cluster resource.
+  severity: Medium
+  checkType: Platform
+  scannerType: CEL
+  inputs:
+    - name: oauth
+      kubernetesInputSpec:
+        apiVersion: config.openshift.io/v1
+        resource: oauths
+        resourceName: cluster
+  expression: |
+    has(oauth.spec.tokenConfig) &&
+    has(oauth.spec.tokenConfig.accessTokenInactivityTimeout) &&
+    oauth.spec.tokenConfig.accessTokenInactivityTimeout != ""

@@ -1,0 +1,433 @@
+apiVersion: compliance.openshift.io/v1alpha1
+kind: TailoredProfile
+metadata:
+  name: nist-800-190-rhcos4
+  namespace: openshift-compliance
+  annotations:
+    compliance.openshift.io/product-type: Node
+spec:
+  title: NIST 800-190 Host OS Checks for Red Hat Enterprise Linux CoreOS
+  description: Host OS security checks for Red Hat Enterprise Linux CoreOS aligned to NIST SP 800-190, evaluating SELinux, kernel hardening, audit logging, SSH, network hardening, and file system protections.
+  enableRules:
+    # ---------------------------------------------------------------
+    # 4.5.1 - Large Attack Surface
+    # SELinux and Mandatory Access Controls
+    # ---------------------------------------------------------------
+    - kind: Rule
+      name: rhcos4-selinux-state
+      rationale: |-
+        NIST 800-190 Section 4.5.1 (Large Attack Surface) requires applying
+        hardening practices per NIST SP 800-123 and Section 4.4.3 recommends
+        using mandatory access control technologies like SELinux. This rule
+        verifies SELinux is set to enforcing mode, providing mandatory access
+        control segmentation for container processes.
+    - kind: Rule
+      name: rhcos4-selinux-policytype
+      rationale: |-
+        NIST 800-190 Section 4.5.1 (Large Attack Surface) requires hardened
+        host OS configurations. The SELinux targeted policy type provides
+        type enforcement for system services and container workloads while
+        remaining practical for container host deployments.
+    - kind: Rule
+      name: rhcos4-coreos-enable-selinux-kernel-argument
+      rationale: |-
+        NIST 800-190 Section 4.5.1 (Large Attack Surface) requires mandatory
+        access control enforcement. This rule verifies SELinux is enabled at
+        the kernel command line level, ensuring it cannot be bypassed during
+        early boot before user-space policy is loaded.
+
+    # Cryptographic Policy and FIPS
+    - kind: Rule
+      name: rhcos4-configure-crypto-policy
+      rationale: |-
+        NIST 800-190 Section 4.3.5 (Orchestrator Node Trust) requires
+        end-to-end encryption using strong cryptographic algorithms. This
+        rule verifies the system-wide cryptographic policy is configured,
+        ensuring all applications use approved algorithms and key lengths.
+    - kind: Rule
+      name: rhcos4-enable-fips-mode
+      rationale: |-
+        NIST 800-190 Sections 4.1.4 and 4.3.2 require encryption using
+        FIPS 140 approved algorithms. This rule verifies FIPS mode is
+        enabled on the host OS, ensuring all cryptographic operations use
+        NIST-validated implementations.
+
+    # Unnecessary Services Disabled
+    - kind: Rule
+      name: rhcos4-service-autofs-disabled
+      rationale: |-
+        NIST 800-190 Section 4.5.1 (Large Attack Surface) requires container
+        hosts to only run container-related services with no unnecessary
+        system services. The autofs service automatically mounts filesystems
+        and increases the attack surface.
+    - kind: Rule
+      name: rhcos4-service-bluetooth-disabled
+      rationale: |-
+        NIST 800-190 Section 4.5.1 (Large Attack Surface) requires
+        minimalistic host OS configurations with unnecessary services
+        disabled. Bluetooth services are not needed on container hosts and
+        present a wireless attack vector.
+
+    # Unnecessary Kernel Modules Disabled
+    - kind: Rule
+      name: rhcos4-kernel-module-cramfs-disabled
+      rationale: |-
+        NIST 800-190 Section 4.5.1 (Large Attack Surface) requires
+        minimalistic host configurations. The cramfs filesystem is not
+        needed on container hosts and loading it increases the kernel
+        attack surface.
+    - kind: Rule
+      name: rhcos4-kernel-module-freevxfs-disabled
+      rationale: |-
+        NIST 800-190 Section 4.5.1 (Large Attack Surface) requires
+        minimalistic host configurations. The freevxfs filesystem is not
+        needed on container hosts and loading it increases the kernel
+        attack surface.
+    - kind: Rule
+      name: rhcos4-kernel-module-udf-disabled
+      rationale: |-
+        NIST 800-190 Section 4.5.1 (Large Attack Surface) requires
+        minimalistic host configurations. The UDF filesystem is not needed
+        on container hosts and loading it increases the kernel attack
+        surface.
+    - kind: Rule
+      name: rhcos4-kernel-module-usb-storage-disabled
+      rationale: |-
+        NIST 800-190 Section 4.5.1 (Large Attack Surface) requires
+        minimalistic host configurations. USB storage is not needed on
+        container hosts and could be used to exfiltrate data or introduce
+        malware.
+
+    # USB Guard
+    - kind: Rule
+      name: rhcos4-service-usbguard-enabled
+      rationale: |-
+        NIST 800-190 Section 4.5.1 (Large Attack Surface) requires
+        minimalistic host configurations with reduced attack surface.
+        USBGuard provides device authorization for USB devices, preventing
+        unauthorized peripherals from being used.
+    - kind: Rule
+      name: rhcos4-package-usbguard-installed
+      rationale: |-
+        NIST 800-190 Section 4.5.1 (Large Attack Surface) requires
+        reducing the host attack surface. The USBGuard package must be
+        installed for the USBGuard service to function.
+
+    # Boot and Hardware Security
+    - kind: Rule
+      name: rhcos4-coreos-disable-interactive-boot
+      rationale: |-
+        NIST 800-190 Section 4.5.1 (Large Attack Surface) requires hardened
+        host configurations. Interactive boot allows users to bypass normal
+        security controls during the boot process, which could be exploited
+        to gain unauthorized access to the system.
+    - kind: Rule
+      name: rhcos4-coreos-nousb-kernel-argument
+      rationale: |-
+        NIST 800-190 Section 4.5.1 (Large Attack Surface) requires
+        minimalistic host configurations. Disabling USB support at the
+        kernel level prevents USB-based attacks on container hosts.
+    - kind: Rule
+      name: rhcos4-coreos-pti-kernel-argument
+      rationale: |-
+        NIST 800-190 Section 4.5.1 (Large Attack Surface) requires
+        hardened host configurations. Page Table Isolation mitigates
+        Meltdown-class CPU vulnerabilities that could allow containers to
+        read kernel memory.
+
+    # Kernel Hardening
+    - kind: Rule
+      name: rhcos4-sysctl-kernel-dmesg-restrict
+      rationale: |-
+        NIST 800-190 Section 4.5.1 (Large Attack Surface) requires
+        hardened host configurations. Restricting access to kernel log
+        messages prevents unprivileged users and containers from reading
+        potentially sensitive kernel information.
+    - kind: Rule
+      name: rhcos4-sysctl-kernel-unprivileged-bpf-disabled
+      rationale: |-
+        NIST 800-190 Section 4.5.1 (Large Attack Surface) requires
+        hardened host configurations. Disabling unprivileged BPF prevents
+        containers from using BPF programs for kernel exploitation or
+        network traffic inspection.
+    - kind: Rule
+      name: rhcos4-sysctl-kernel-kptr-restrict
+      rationale: |-
+        NIST 800-190 Section 4.5.1 (Large Attack Surface) requires
+        hardened host configurations. Restricting kernel pointer exposure
+        prevents containers from using kernel address information for
+        exploit development.
+    - kind: Rule
+      name: rhcos4-sysctl-kernel-yama-ptrace-scope
+      rationale: |-
+        NIST 800-190 Section 4.5.1 (Large Attack Surface) requires
+        hardened host configurations. Restricting ptrace scope prevents
+        containers from debugging or inspecting other processes, limiting
+        privilege escalation vectors.
+
+    # ---------------------------------------------------------------
+    # 4.5.1 - Network Hardening
+    # ---------------------------------------------------------------
+    - kind: Rule
+      name: rhcos4-sysctl-net-ipv4-conf-all-log-martians
+      rationale: |-
+        NIST 800-190 Section 4.5.1 (Large Attack Surface) requires
+        hardened network configurations. Logging martian packets helps
+        detect spoofed or malformed traffic targeting container hosts.
+    - kind: Rule
+      name: rhcos4-sysctl-net-ipv4-conf-all-rp-filter
+      rationale: |-
+        NIST 800-190 Section 4.5.1 (Large Attack Surface) requires
+        hardened network configurations. Reverse path filtering helps
+        prevent IP spoofing attacks against container hosts.
+    - kind: Rule
+      name: rhcos4-sysctl-net-ipv4-conf-all-send-redirects
+      rationale: |-
+        NIST 800-190 Section 4.5.1 (Large Attack Surface) requires
+        hardened network configurations. Disabling ICMP redirects prevents
+        the host from being used to redirect network traffic.
+    - kind: Rule
+      name: rhcos4-sysctl-net-ipv4-conf-default-accept-redirects
+      rationale: |-
+        NIST 800-190 Section 4.5.1 (Large Attack Surface) requires
+        hardened network configurations. Rejecting ICMP redirects prevents
+        remote manipulation of the host routing table.
+    - kind: Rule
+      name: rhcos4-sysctl-net-ipv4-conf-default-accept-source-route
+      rationale: |-
+        NIST 800-190 Section 4.5.1 (Large Attack Surface) requires
+        hardened network configurations. Disabling source-routed packets
+        prevents attackers from specifying the route through the network.
+    - kind: Rule
+      name: rhcos4-sysctl-net-ipv4-conf-default-log-martians
+      rationale: |-
+        NIST 800-190 Section 4.5.1 (Large Attack Surface) requires
+        hardened network configurations. Logging martian packets on the
+        default interface helps detect suspicious traffic patterns.
+    - kind: Rule
+      name: rhcos4-sysctl-net-ipv4-conf-default-secure-redirects
+      rationale: |-
+        NIST 800-190 Section 4.5.1 (Large Attack Surface) requires
+        hardened network configurations. Restricting ICMP secure redirects
+        prevents gateway manipulation attacks.
+    - kind: Rule
+      name: rhcos4-sysctl-net-ipv4-icmp-echo-ignore-broadcasts
+      rationale: |-
+        NIST 800-190 Section 4.5.1 (Large Attack Surface) requires
+        hardened network configurations. Ignoring broadcast ICMP echo
+        requests prevents the host from participating in Smurf attacks.
+    - kind: Rule
+      name: rhcos4-sysctl-net-ipv4-icmp-ignore-bogus-error-responses
+      rationale: |-
+        NIST 800-190 Section 4.5.1 (Large Attack Surface) requires
+        hardened network configurations. Ignoring bogus ICMP error
+        responses prevents log flooding and potential denial of service.
+    - kind: Rule
+      name: rhcos4-sysctl-net-ipv4-tcp-syncookies
+      rationale: |-
+        NIST 800-190 Section 4.5.1 (Large Attack Surface) requires
+        hardened network configurations. TCP SYN cookies protect the host
+        from SYN flood denial-of-service attacks.
+
+    # ---------------------------------------------------------------
+    # 4.5.4 - Improper User Access Rights
+    # Audit Logging
+    # ---------------------------------------------------------------
+    - kind: Rule
+      name: rhcos4-package-audit-installed
+      rationale: |-
+        NIST 800-190 Section 4.5.4 (Improper User Access Rights) requires
+        auditing all OS authentication and monitoring for anomalous access
+        patterns. The audit package provides the kernel audit framework
+        needed to log security-relevant events on container hosts.
+    - kind: Rule
+      name: rhcos4-service-auditd-enabled
+      rationale: |-
+        NIST 800-190 Section 4.5.4 (Improper User Access Rights) requires
+        auditing all OS authentication and monitoring for escalation to
+        privileged operations. The auditd service must be running to
+        collect and write audit records.
+    - kind: Rule
+      name: rhcos4-coreos-audit-option
+      rationale: |-
+        NIST 800-190 Section 4.5.4 (Improper User Access Rights) requires
+        comprehensive audit logging. Enabling audit at the kernel command
+        line ensures events are captured from early boot before the auditd
+        daemon starts.
+    - kind: Rule
+      name: rhcos4-auditd-data-retention-space-left-action
+      rationale: |-
+        NIST 800-190 Section 4.5.4 (Improper User Access Rights) requires
+        reliable audit logging. Configuring the action when disk space is
+        low ensures administrators are alerted before audit records are
+        lost.
+    - kind: Rule
+      name: rhcos4-auditd-data-disk-error-action
+      rationale: |-
+        NIST 800-190 Section 4.5.4 (Improper User Access Rights) requires
+        reliable audit logging. Configuring the action on disk errors
+        ensures the system responds appropriately if audit records cannot
+        be written.
+    - kind: Rule
+      name: rhcos4-auditd-data-retention-flush
+      rationale: |-
+        NIST 800-190 Section 4.5.4 (Improper User Access Rights) requires
+        reliable audit logging. Configuring the audit flush mode ensures
+        audit records are written to disk in a timely manner.
+    - kind: Rule
+      name: rhcos4-auditd-name-format
+      rationale: |-
+        NIST 800-190 Section 4.5.4 (Improper User Access Rights) requires
+        centralized audit with proper identification. Configuring the audit
+        name format ensures audit records include the hostname for
+        correlation across multiple container hosts.
+
+    # SSH Hardening
+    - kind: Rule
+      name: rhcos4-sshd-disable-rhosts
+      rationale: |-
+        NIST 800-190 Section 4.5.4 (Improper User Access Rights) requires
+        strong authentication controls. Disabling rhosts authentication
+        prevents trust relationships based on hostname alone, which can be
+        spoofed.
+    - kind: Rule
+      name: rhcos4-sshd-set-idle-timeout
+      rationale: |-
+        NIST 800-190 Section 4.5.4 (Improper User Access Rights) requires
+        monitoring for anomalous access patterns. An SSH idle timeout
+        automatically disconnects inactive sessions, reducing the window
+        for unauthorized use of an abandoned session.
+    - kind: Rule
+      name: rhcos4-sshd-set-keepalive
+      rationale: |-
+        NIST 800-190 Section 4.5.4 (Improper User Access Rights) requires
+        session management controls. SSH keepalive messages detect and
+        terminate stale connections, ensuring dead sessions are cleaned up.
+    - kind: Rule
+      name: rhcos4-file-permissions-sshd-config
+      rationale: |-
+        NIST 800-190 Section 4.5.4 (Improper User Access Rights) requires
+        proper access controls. Restricting permissions on the sshd
+        configuration file prevents unauthorized modification of SSH
+        security settings.
+    - kind: Rule
+      name: rhcos4-file-permissions-sshd-pub-key
+      rationale: |-
+        NIST 800-190 Section 4.5.4 (Improper User Access Rights) requires
+        proper access controls. Restricting permissions on SSH public key
+        files prevents unauthorized key replacement or modification.
+
+    # Authentication and Account Security
+    - kind: Rule
+      name: rhcos4-no-empty-passwords
+      rationale: |-
+        NIST 800-190 Section 4.5.4 (Improper User Access Rights) requires
+        strong authentication. Preventing login with empty passwords
+        ensures all accounts require credentials for access.
+    - kind: Rule
+      name: rhcos4-no-direct-root-logins
+      rationale: |-
+        NIST 800-190 Section 4.5.4 (Improper User Access Rights) requires
+        monitoring for anomalous access patterns including direct host
+        login. Preventing direct root logins forces administrators to use
+        individual accounts with sudo, enabling audit attribution.
+    - kind: Rule
+      name: rhcos4-no-shelllogin-for-systemaccounts
+      rationale: |-
+        NIST 800-190 Section 4.5.4 (Improper User Access Rights) requires
+        preventing unauthorized access. System accounts should not have
+        interactive login shells to prevent their use for unauthorized
+        access.
+    - kind: Rule
+      name: rhcos4-require-singleuser-auth
+      rationale: |-
+        NIST 800-190 Section 4.5.4 (Improper User Access Rights) requires
+        authentication for all access. Requiring authentication in single
+        user mode prevents physical or console access from bypassing
+        security controls.
+    - kind: Rule
+      name: rhcos4-accounts-no-uid-except-zero
+      rationale: |-
+        NIST 800-190 Section 4.5.4 (Improper User Access Rights) requires
+        proper access controls. Only the root account should have UID 0 to
+        prevent other accounts from having implicit root privileges.
+    - kind: Rule
+      name: rhcos4-banner-etc-issue
+      rationale: |-
+        NIST 800-190 Section 4.5.4 (Improper User Access Rights) requires
+        proper access controls. A login banner provides legal notice to
+        users and may be required by organizational security policy.
+    - kind: Rule
+      name: rhcos4-service-sshd-disabled
+      rationale: |-
+        NIST 800-190 Sections 4.1.2 (Image Configuration Defects) and
+        4.5.1 (Large Attack Surface) require disabling remote
+        administration tools like SSH in container environments. Container
+        hosts should be managed through the orchestrator, not via direct
+        SSH access.
+
+    # ---------------------------------------------------------------
+    # 4.5.5 - Host File System Tampering
+    # ---------------------------------------------------------------
+    - kind: Rule
+      name: rhcos4-sysctl-fs-protected-symlinks
+      rationale: |-
+        NIST 800-190 Section 4.5.5 (Host File System Tampering) requires
+        protecting the host file system. Enabling symlink protection
+        prevents symlink-based time-of-check-time-of-use attacks that
+        could allow containers to access unauthorized files.
+    - kind: Rule
+      name: rhcos4-file-permissions-var-log-audit
+      rationale: |-
+        NIST 800-190 Section 4.5.5 (Host File System Tampering) requires
+        file system integrity protections. Restricting permissions on audit
+        log files prevents unauthorized reading or tampering with security
+        audit records.
+    - kind: Rule
+      name: rhcos4-file-ownership-var-log-audit
+      rationale: |-
+        NIST 800-190 Section 4.5.5 (Host File System Tampering) requires
+        file system integrity protections. Proper ownership of audit log
+        files ensures only the audit system can write to them.
+    - kind: Rule
+      name: rhcos4-directory-permissions-var-log-audit
+      rationale: |-
+        NIST 800-190 Section 4.5.5 (Host File System Tampering) requires
+        file system integrity protections. Restricting permissions on the
+        audit log directory prevents unauthorized access to audit records.
+    - kind: Rule
+      name: rhcos4-partition-for-var-log
+      rationale: |-
+        NIST 800-190 Section 4.5.5 (Host File System Tampering) requires
+        file system protections. A dedicated partition for /var/log
+        prevents log data from consuming root filesystem space and
+        provides isolation for log integrity.
+    - kind: Rule
+      name: rhcos4-partition-for-var-log-audit
+      rationale: |-
+        NIST 800-190 Section 4.5.5 (Host File System Tampering) requires
+        file system protections. A dedicated partition for /var/log/audit
+        ensures audit logs have reserved space and cannot be displaced by
+        other log data.
+    - kind: Rule
+      name: rhcos4-disable-users-coredumps
+      rationale: |-
+        NIST 800-190 Section 4.5.5 (Host File System Tampering) requires
+        file system protections. Disabling core dumps prevents sensitive
+        memory contents from being written to disk where they could be
+        accessed by unauthorized users or containers.
+    - kind: Rule
+      name: rhcos4-sysctl-kernel-core-pattern
+      rationale: |-
+        NIST 800-190 Section 4.5.5 (Host File System Tampering) requires
+        file system protections. Controlling the kernel core pattern
+        prevents core dumps from being written to unexpected locations
+        that could be accessed by containers.
+    - kind: Rule
+      name: rhcos4-disable-ctrlaltdel-burstaction
+      rationale: |-
+        NIST 800-190 Section 4.5.5 (Host File System Tampering) and
+        Section 4.5.4 (Improper User Access Rights) require preventing
+        unauthorized system actions. Disabling the Ctrl-Alt-Del burst
+        action prevents accidental or intentional system reboots from
+        the console.

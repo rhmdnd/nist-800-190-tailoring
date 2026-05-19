@@ -1,0 +1,33 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  # RBAC for CEL scanner API access
+  - rbac.yaml
+  # Platform CustomRules (NIST 800-190 Sections 4.1-4.4)
+  - custom-rules/api-server-tls-security-profile.yaml
+  - custom-rules/allowed-registries-configured.yaml
+  - custom-rules/image-content-source-policy-configured.yaml
+  - custom-rules/no-insecure-registries.yaml
+  - custom-rules/idp-configured.yaml
+  - custom-rules/kubeadmin-removed.yaml
+  - custom-rules/oauth-inactivity-timeout.yaml
+  - custom-rules/oauth-token-maxage.yaml
+  - custom-rules/rbac-limit-cluster-admin.yaml
+  - custom-rules/encryption-provider-cipher.yaml
+  - custom-rules/network-policies-configured.yaml
+  - custom-rules/scc-limit-root-containers.yaml
+  - custom-rules/scc-limit-privilege-escalation.yaml
+  - custom-rules/scc-drop-capabilities.yaml
+  - custom-rules/image-pruner-active.yaml
+  - custom-rules/ingress-tls-security-profile.yaml
+  - custom-rules/audit-log-forwarding-enabled.yaml
+  - custom-rules/scc-limit-host-network.yaml
+  - custom-rules/scc-limit-host-ports.yaml
+  - custom-rules/file-integrity-operator-installed.yaml
+  # TailoredProfiles
+  - nist-800-190-ocp4-cel.yaml
+  - nist-800-190-ocp4-platform.yaml
+  - nist-800-190-ocp4-node.yaml
+  - nist-800-190-rhcos4.yaml
+  # ScanSettingBinding
+  - scan-setting-binding.yaml

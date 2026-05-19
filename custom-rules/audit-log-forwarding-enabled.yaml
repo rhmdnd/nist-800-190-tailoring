@@ -1,0 +1,35 @@
+apiVersion: compliance.openshift.io/v1alpha1
+kind: CustomRule
+metadata:
+  name: audit-log-forwarding-enabled
+  namespace: openshift-compliance
+  annotations:
+    control.compliance.openshift.io/NIST-800-190: "4.3.2"
+spec:
+  title: "Ensure the Cluster Log Forwarder Operator Is Installed"
+  id: audit_log_forwarding_enabled
+  description: |-
+    The Cluster Log Forwarder Operator enables forwarding audit logs to a
+    centralized log management system for analysis and long-term retention.
+    Without the operator installed, audit log forwarding cannot be
+    configured. NIST 800-190 Section 4.3.2 requires centralized auditing
+    of access to detect unauthorized activity and support forensic
+    investigation.
+  failureReason: |-
+    The Cluster Log Forwarder Operator is not installed. Install it from
+    OperatorHub by creating a Subscription for the cluster-logging
+    operator.
+  severity: Medium
+  checkType: Platform
+  scannerType: CEL
+  inputs:
+    - name: csvList
+      kubernetesInputSpec:
+        apiVersion: operators.coreos.com/v1alpha1
+        resource: clusterserviceversions
+  expression: |
+    csvList.items.exists(csv,
+      csv.metadata.name.startsWith("cluster-logging") &&
+      has(csv.status.phase) &&
+      csv.status.phase == "Succeeded"
+    )

@@ -1,0 +1,34 @@
+apiVersion: compliance.openshift.io/v1alpha1
+kind: CustomRule
+metadata:
+  name: encryption-provider-cipher
+  namespace: openshift-compliance
+  annotations:
+    control.compliance.openshift.io/NIST-800-190: "4.1.4;4.3.2"
+spec:
+  title: "Ensure etcd Encryption Is Enabled"
+  id: encryption_provider_cipher
+  description: |-
+    Sensitive data stored in etcd, including Secrets, ConfigMaps, Routes, and
+    OAuth tokens, should be encrypted at rest using AES-CBC or AES-GCM.
+    NIST 800-190 Section 4.1.4 requires secrets to be stored outside of images
+    and encrypted at rest using FIPS 140 approved algorithms. Section 4.3.2
+    requires encrypting data at rest on orchestrator nodes.
+  failureReason: |-
+    etcd encryption is not configured or is not using an approved cipher.
+    Set spec.encryption.type to 'aescbc' or 'aesgcm' on the
+    apiserver.config.openshift.io/cluster resource.
+  severity: Medium
+  checkType: Platform
+  scannerType: CEL
+  inputs:
+    - name: apiserver
+      kubernetesInputSpec:
+        apiVersion: config.openshift.io/v1
+        resource: apiservers
+        resourceName: cluster
+  expression: |
+    has(apiserver.spec.encryption) &&
+    has(apiserver.spec.encryption.type) &&
+    (apiserver.spec.encryption.type == "aescbc" ||
+     apiserver.spec.encryption.type == "aesgcm")

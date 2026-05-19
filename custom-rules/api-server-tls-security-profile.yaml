@@ -1,0 +1,33 @@
+apiVersion: compliance.openshift.io/v1alpha1
+kind: CustomRule
+metadata:
+  name: api-server-tls-security-profile
+  namespace: openshift-compliance
+  annotations:
+    control.compliance.openshift.io/NIST-800-190: "4.3.5"
+spec:
+  title: "Ensure API Server TLS Security Profile Is Not Old"
+  id: api_server_tls_security_profile
+  description: |-
+    The API server TLS security profile controls the TLS version and cipher
+    suites used for HTTPS connections to the API server. Using the Old profile
+    permits weak ciphers and protocols that are vulnerable to interception and
+    manipulation. NIST 800-190 Section 4.3.5 requires nodes to authenticate
+    network connections between cluster members using end-to-end encryption.
+  failureReason: |-
+    The API server TLS security profile is set to 'Old' or is not configured.
+    Configure the tlsSecurityProfile on the APIServer resource to
+    'Intermediate' or 'Modern'.
+  severity: Medium
+  checkType: Platform
+  scannerType: CEL
+  inputs:
+    - name: apiserver
+      kubernetesInputSpec:
+        apiVersion: config.openshift.io/v1
+        resource: apiservers
+        resourceName: cluster
+  expression: |
+    has(apiserver.spec.tlsSecurityProfile) &&
+    has(apiserver.spec.tlsSecurityProfile.type) &&
+    apiserver.spec.tlsSecurityProfile.type != "Old"
